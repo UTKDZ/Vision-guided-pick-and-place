@@ -21,11 +21,6 @@ Install Miniforge, open "Miniforge Prompt" (Windows) or a terminal, then:
 - outputs/seg.png: one coloured blob per box, black elsewhere
 - outputs/overview.png: side view with the Panda, table and boxes
 
-## 4. Send back
-1. The full terminal output (or outputs/report.txt), or the error traceback
-2. overview.png and rgb.png
-3. Whether the --gui window opened and ran smoothly
-
 ## Files
 config.py (all numbers) | scene.py (world) | camera.py (RGB-D, point cloud) |
 run_day1.py (entry point and checks)
