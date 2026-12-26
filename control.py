@@ -81,11 +81,18 @@ class Arm:
             self._step()
         self._step(60)
 
-    def move_line(self, start, goal, yaw, duration=1.0):
-        """Straight-line gripper motion. Returns False if any point is unreachable."""
+    def move_line(self, start, goal, yaw, duration=1.0, end_yaw=None):
+        """Straight-line gripper motion, optionally turning from yaw to end_yaw.
+
+        Returns False, without moving, if any point is unreachable.
+        """
+        end_yaw = yaw if end_yaw is None else end_yaw
         n = 20
-        path = [self.ik(start + smooth(k / n) * (goal - start), yaw)
-                for k in range(1, n + 1)]
+        path = []
+        for k in range(1, n + 1):
+            s = smooth(k / n)
+            path.append(self.ik(start + s * (goal - start),
+                                yaw + s * (end_yaw - yaw)))
         if any(q is None for q in path):
             return False
         sub = int(duration * cfg.SIM_HZ / n)
@@ -97,6 +104,10 @@ class Arm:
             prev = q
         self._step(60)
         return True
+
+    def opening(self):
+        """Distance between the fingers, read from the joint sensors."""
+        return sum(p.getJointState(self.robot, j)[0] for j in FINGERS)
 
     def gripper(self, opening, force=40):
         for j in FINGERS:

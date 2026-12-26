@@ -1,4 +1,4 @@
-"""Day 2: detect boxes with OpenCV, plan a grasp, pick with IK.
+"""Detect boxes with OpenCV, plan a grasp, pick with IK.
 
     python run_day2.py                      # 10 layouts x 6 boxes, headless
     python run_day2.py --gui --seeds 1      # watch one layout

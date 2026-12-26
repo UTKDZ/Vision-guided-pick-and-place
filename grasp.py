@@ -1,10 +1,7 @@
 """Top-down grasp planning with a simple finger collision check."""
 from dataclasses import dataclass
-
 import numpy as np
-
 import config as cfg
-from perception import workspace_mask
 
 FINGER_INNER = 0.028   # region swept by each open finger, from the grasp centre
 FINGER_OUTER = 0.058
@@ -24,8 +21,9 @@ def plan(det, cloud):
     close across the short side of the box.
     """
     z = max(det.top_z - cfg.BOX_HALF[2], 0.015)
-    obstacles = cloud[workspace_mask(cloud) & ~det.mask]
-    obstacles = obstacles[obstacles[:, 2] > z - 0.01]
+    # Anything standing above the table counts, including boxes on the pallet
+    height = cloud[..., 2]
+    obstacles = cloud[(height > z - 0.01) & (height < 0.15) & ~det.mask]
     d = obstacles[:, :2] - det.xy
     closing = np.array([-np.sin(det.yaw), np.cos(det.yaw)])
     along = np.abs(d @ closing)

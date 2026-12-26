@@ -1,4 +1,4 @@
-"""Day 1: build the scene, capture RGB-D, verify the point cloud.
+"""Build the scene, capture RGB-D, verify the point cloud.
 
     python run_day1.py            # headless
     python run_day1.py --gui      # with the 3D window
