@@ -1,11 +1,11 @@
 # Day 1: simulation scene and RGB-D camera
-
+![Scene overview](Media/overview.png)
 ## 1. Setup (recommended: conda)
 Plain `pip install pybullet` often has to compile from C++ source (slow, and on
 Windows it needs Microsoft C++ Build Tools). conda-forge ships it prebuilt.
 Install Miniforge, open "Miniforge Prompt" (Windows) or a terminal, then:
 
-    conda create -n pickplace -c conda-forge python=3.11 pybullet numpy opencv
+    conda create -n pickplace -c conda-forge python=3.12 pybullet numpy opencv
     conda activate pickplace
 
 ## 2. Run (from inside this folder)
