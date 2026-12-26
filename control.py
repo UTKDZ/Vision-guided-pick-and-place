@@ -1,0 +1,108 @@
+"""Conventional controller: inverse kinematics + smooth trajectories."""
+import time
+
+import numpy as np
+import pybullet as p
+
+import config as cfg
+
+ARM = list(range(7))
+FINGERS = (9, 10)
+
+
+def smooth(t):
+    """Quintic profile 0..1 with zero velocity and acceleration at both ends."""
+    return t ** 3 * (10 - 15 * t + 6 * t * t)
+
+
+class Arm:
+    def __init__(self, scene):
+        self.scene = scene
+        self.robot = scene.robot
+        info = [p.getJointInfo(self.robot, j) for j in ARM]
+        self.lower = np.array([i[8] for i in info])
+        self.upper = np.array([i[9] for i in info])
+        for j in FINGERS:
+            p.changeDynamics(self.robot, j, lateralFriction=1.0)
+        # Keep the two fingers moving symmetrically
+        c = p.createConstraint(self.robot, 9, self.robot, 10, p.JOINT_GEAR,
+                               [1, 0, 0], [0, 0, 0], [0, 0, 0])
+        p.changeConstraint(c, gearRatio=-1, erp=0.1, maxForce=50)
+
+    def q(self):
+        return np.array([p.getJointState(self.robot, j)[0] for j in ARM])
+
+    def ee_pos(self):
+        return np.array(p.getLinkState(self.robot, cfg.EE_LINK,
+                                       computeForwardKinematics=True)[4])
+
+    def ik(self, pos, yaw):
+        """Joint angles for a top-down gripper pose, or None if unreachable."""
+        orn = p.getQuaternionFromEuler([np.pi, 0, yaw])
+        saved = [p.getJointState(self.robot, j)[:2] for j in ARM]
+        # Seed from a comfortable posture facing the table
+        for j, q in zip(ARM, [0, -0.4, 0, -2.2, 0, 1.8, 0.785]):
+            p.resetJointState(self.robot, j, q)
+
+
+        for _ in range(10):
+            sol = p.calculateInverseKinematics(self.robot, cfg.EE_LINK, pos, orn,maxNumIterations=100, residualThreshold=1e-5)[:7]
+            for j, q in zip(ARM, sol):
+                p.resetJointState(self.robot, j, q)
+            # Measure the error AFTER applying the solution
+            state = p.getLinkState(self.robot, cfg.EE_LINK,computeForwardKinematics=True)
+            err = np.linalg.norm(np.array(state[4]) - pos)
+            ang_err = 2 * np.arccos(min(1.0, abs(np.dot(state[5], orn))))
+            if err < 1e-3 and ang_err < 0.02:
+                break
+            
+        for j, (q, v) in zip(ARM, saved):
+            p.resetJointState(self.robot, j, q, v)
+        sol = np.array(sol)
+        ok = err < 3e-3 and np.all(sol >= self.lower) and np.all(sol <= self.upper) and ang_err < 0.05
+        return sol if ok else None
+
+    def _command(self, q):
+        p.setJointMotorControlArray(self.robot, ARM, p.POSITION_CONTROL,
+                                    targetPositions=list(q), forces=[87] * 7)
+
+    def _step(self, n=1):
+        for _ in range(n):
+            self.scene.step()
+            if self.scene.gui:
+                time.sleep(1 / cfg.SIM_HZ)
+
+    def move_joints(self, q_goal, speed=1.5):
+        """Smooth joint-space move; speed is the average rad/s of the busiest joint."""
+        q0 = self.q()
+        steps = max(int(np.abs(q_goal - q0).max() / speed * cfg.SIM_HZ), 60)
+        for k in range(1, steps + 1):
+            self._command(q0 + smooth(k / steps) * (q_goal - q0))
+            self._step()
+        self._step(60)
+
+    def move_line(self, start, goal, yaw, duration=1.0):
+        """Straight-line gripper motion. Returns False if any point is unreachable."""
+        n = 20
+        path = [self.ik(start + smooth(k / n) * (goal - start), yaw)
+                for k in range(1, n + 1)]
+        if any(q is None for q in path):
+            return False
+        sub = int(duration * cfg.SIM_HZ / n)
+        prev = self.q()
+        for q in path:
+            for s in range(1, sub + 1):
+                self._command(prev + s / sub * (q - prev))
+                self._step()
+            prev = q
+        self._step(60)
+        return True
+
+    def gripper(self, opening, force=40):
+        for j in FINGERS:
+            p.setJointMotorControl2(self.robot, j, p.POSITION_CONTROL,
+                                    opening, force=force)
+        self._step(cfg.SIM_HZ // 2)
+
+    def home(self):
+        self.move_joints(np.array(cfg.HOME_Q))
