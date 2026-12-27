@@ -1,6 +1,6 @@
 """SQLite log of every episode.
 
-    python db.py          # print the saved queries for the latest run
+    python -m pickplace.db          # print the saved queries for the latest run
 """
 import sqlite3
 from pathlib import Path

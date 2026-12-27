@@ -95,23 +95,24 @@ Tools. conda-forge ships it prebuilt (versions not pinned):
  
 ## Run
  
-From the project folder. Reports, images, the database and the segment dataset
+Code is in `pickplace/` and runnable scripts are in `scripts/`. Run from the
+project folder. Reports, images, the database and the segment dataset
 are written to `outputs/`.
  
-    python evaluate.py                        # 200 nominal episodes
-    python evaluate.py --stress               # 200 harder episodes
-    python run_day4.py --start 100 --seeds 20 # record, segment and score
-    python db.py                              # saved queries, latest run
-    python make_gif.py                        # rebuild Media/demo.gif
+    python -m scripts.evaluate                        # 200 nominal episodes
+    python -m scripts.evaluate --stress               # 200 harder episodes
+    python -m scripts.record_segment --start 100 --seeds 20 # record, segment and score
+    python -m pickplace.db                              # saved queries, latest run
+    python -m scripts.make_gif                        # rebuild Media/demo.gif
  
-    python run_day3.py                        # 2x3 grid, 20 seeds
-    python run_day3.py --goal sort            # also: layers
-    python run_day3.py --crowded --seeds 5    # push-aside
-    python run_day3.py --gui --seeds 1        # watch one run
-    python run_day2.py                        # perception and picking
-    python run_day1.py                        # camera and point cloud check
+    python -m scripts.palletize                        # 2x3 grid, 20 seeds
+    python -m scripts.palletize --goal sort            # also: layers
+    python -m scripts.palletize --crowded --seeds 5    # push-aside
+    python -m scripts.palletize --gui --seeds 1        # watch one run
+    python -m scripts.pick_test                        # perception and picking
+    python -m scripts.check_camera                        # camera and point cloud check
  
-`config.py` holds the scene, robot and camera settings, `scene.py` builds the
+`pickplace/config.py` holds the scene, robot and camera settings, `scene.py` builds the
 world, and `camera.py` renders RGB-D and point clouds.
  
 ## Limitations and next steps

@@ -1,8 +1,8 @@
 """Skill library: pick, place, stack, push_aside."""
 import numpy as np
 
-import config as cfg
-import pallet
+from pickplace import config as cfg
+from pickplace import pallet
 
 HOVER = 0.15
 LIFT = 0.25

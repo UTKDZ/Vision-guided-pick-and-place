@@ -1,8 +1,8 @@
 """Build the scene, capture RGB-D, verify the point cloud.
 
-    python run_day1.py            # headless
-    python run_day1.py --gui      # with the 3D window
-    python run_day1.py --seed 7   # a different random layout
+    python -m scripts.check_camera            # headless
+    python -m scripts.check_camera --gui      # with the 3D window
+    python -m scripts.check_camera --seed 7   # a different random layout
 """
 import argparse
 import platform
@@ -14,9 +14,9 @@ import cv2
 import numpy as np
 import pybullet as p
 
-import config as cfg
-from camera import Camera
-from scene import Scene
+from pickplace import config as cfg
+from pickplace.camera import Camera
+from pickplace.scene import Scene
 
 OUT = Path("outputs")
 

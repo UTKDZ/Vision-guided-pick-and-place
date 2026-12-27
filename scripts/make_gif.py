@@ -1,7 +1,7 @@
 """Renders one episode to Media/demo.gif, at twice real speed.
 
-    python make_gif.py                        # crowded layout, shows push-aside
-    python make_gif.py --goal sort --normal   # a random layout instead
+    python -m scripts.make_gif                        # crowded layout, shows push-aside
+    python -m scripts.make_gif --goal sort --normal   # a random layout instead
 """
 import argparse
 from pathlib import Path
@@ -9,13 +9,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-import config as cfg
-import pallet
-from agent import Agent
-from camera import Camera
-from control import Arm
-from run_day3 import crowd
-from scene import Scene
+from pickplace import config as cfg
+from pickplace import pallet
+from pickplace.agent import Agent
+from pickplace.camera import Camera
+from pickplace.control import Arm
+from pickplace.scoring import crowd
+from pickplace.scene import Scene
 
 FPS = 10
 SPEED = 2

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-import config as cfg
+from pickplace import config as cfg
 
 # OpenCV hue runs 0-180. Red wraps around, so it has two ranges.
 HSV_RANGES = {

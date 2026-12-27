@@ -1,7 +1,7 @@
 """Simulated RGB-D camera and depth-to-world-point-cloud conversion."""
 import numpy as np
 import pybullet as p
-import config as cfg
+from pickplace import config as cfg
 
 
 class Camera:

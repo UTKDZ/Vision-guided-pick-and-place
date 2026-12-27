@@ -5,11 +5,11 @@ Uses camera data and joint sensors only, never simulator ground truth.
 from collections import Counter
 from enum import Enum, auto
 
-import config as cfg
-import grasp
-import pallet
-import perception
-import skills
+from pickplace import config as cfg
+from pickplace import grasp
+from pickplace import pallet
+from pickplace import perception
+from pickplace import skills
 
 MAX_TRIES = 3      # per slot: the first attempt plus two retries
 MAX_PUSHES = 3     # per run

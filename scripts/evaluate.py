@@ -1,8 +1,8 @@
 """Day 5: evaluation over randomized episodes.
 
-    python evaluate.py                 # 200 nominal episodes
-    python evaluate.py --stress        # 200 episodes under harder conditions
-    python evaluate.py --episodes 10   # quick check
+    python -m scripts.evaluate                 # 200 nominal episodes
+    python -m scripts.evaluate --stress        # 200 episodes under harder conditions
+    python -m scripts.evaluate --episodes 10   # quick check
 
 Episodes rotate through the three goals, and every fifth one starts crowded.
 """
@@ -14,15 +14,15 @@ from pathlib import Path
 import numpy as np
 import pybullet as p
 
-import config as cfg
-import db
-import pallet
-from agent import Agent
-from camera import Camera
-from control import Arm
-from run_day3 import crowd, score
-from run_day4 import box_rows
-from scene import Scene
+from pickplace import config as cfg
+from pickplace import db
+from pickplace import pallet
+from pickplace.agent import Agent
+from pickplace.camera import Camera
+from pickplace.control import Arm
+from pickplace.scoring import crowd, score
+from pickplace.scoring import box_rows
+from pickplace.scene import Scene
 
 OUT = Path("outputs")
 FIRST_SEED = 1000            # seeds not used while building the system

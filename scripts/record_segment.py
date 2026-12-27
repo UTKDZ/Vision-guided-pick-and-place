@@ -1,8 +1,8 @@
 """Run episodes, log them, record trajectories, segment and score them.
 
-    python run_day4.py                             # 5 seeds, 2x3 grid
-    python run_day4.py --start 100 --seeds 20      # unseen seeds, for reporting
-    python run_day4.py --crowded --seeds 5         # includes pushing
+    python -m scripts.record_segment                             # 5 seeds, 2x3 grid
+    python -m scripts.record_segment --start 100 --seeds 20      # unseen seeds, for reporting
+    python -m scripts.record_segment --crowded --seeds 5         # includes pushing
 """
 import argparse
 import csv
@@ -12,27 +12,18 @@ from pathlib import Path
 
 import numpy as np
 
-import db
-import pallet
-import segment
-from agent import Agent
-from camera import Camera
-from control import Arm
-from recorder import SIGNALS, Recorder
-from run_day3 import crowd, score
-from scene import Scene
+from pickplace import db
+from pickplace import pallet
+from pickplace import segment
+from pickplace.agent import Agent
+from pickplace.camera import Camera
+from pickplace.control import Arm
+from pickplace.recorder import SIGNALS, Recorder
+from pickplace.scoring import crowd, score
+from pickplace.scoring import box_rows
+from pickplace.scene import Scene
 
 OUT = Path("outputs")
-
-
-def box_rows(scene, moment):
-    """Ground truth poses, for the log only."""
-    rows = []
-    for i, box in enumerate(scene.boxes):
-        pos, yaw = scene.box_pose(box["id"])
-        rows.append((moment, i, box["color"], float(pos[0]), float(pos[1]),
-                     float(pos[2]), float(yaw)))
-    return rows
 
 
 def export(folder, episode, signals, segments, truth_of, index):

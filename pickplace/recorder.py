@@ -2,8 +2,8 @@
 import numpy as np
 import pybullet as p
 
-import config as cfg
-from control import ARM
+from pickplace import config as cfg
+from pickplace.control import ARM
 
 RATE_HZ = 30
 EVERY = cfg.SIM_HZ // RATE_HZ          # 240 / 30 = every 8th step

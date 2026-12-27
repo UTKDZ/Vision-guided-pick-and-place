@@ -1,7 +1,7 @@
 """Top-down grasp planning with a simple finger collision check."""
 from dataclasses import dataclass
 import numpy as np
-import config as cfg
+from pickplace import config as cfg
 
 FINGER_INNER = 0.028   # region swept by each open finger, from the grasp centre
 FINGER_OUTER = 0.058

@@ -1,7 +1,7 @@
 """Detect boxes with OpenCV, plan a grasp, pick with IK.
 
-    python run_day2.py                      # 10 layouts x 6 boxes, headless
-    python run_day2.py --gui --seeds 1      # watch one layout
+    python -m scripts.pick_test                      # 10 layouts x 6 boxes, headless
+    python -m scripts.pick_test --gui --seeds 1      # watch one layout
 """
 import argparse
 from collections import Counter
@@ -11,12 +11,12 @@ import cv2
 import numpy as np
 import pybullet as p
 
-import config as cfg
-import grasp
-import perception
-from camera import Camera
-from control import Arm
-from scene import Scene
+from pickplace import config as cfg
+from pickplace import grasp
+from pickplace import perception
+from pickplace.camera import Camera
+from pickplace.control import Arm
+from pickplace.scene import Scene
 
 OUT = Path("outputs")
 HOVER = 0.15

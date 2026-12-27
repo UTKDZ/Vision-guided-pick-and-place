@@ -1,6 +1,6 @@
 """Splits a trajectory into phases using gripper width and velocities only.
 
-    python segment.py outputs/traj/<run>/ep_000.npz
+    python -m pickplace.segment outputs/traj/<run>/ep_000.npz
 
 The segmenter never sees the true labels. score() compares afterwards.
 """

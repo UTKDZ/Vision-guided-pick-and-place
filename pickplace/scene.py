@@ -3,7 +3,7 @@ import numpy as np
 import pybullet as p
 import pybullet_data
 
-import config as cfg
+from pickplace import config as cfg
 
 
 class Scene:

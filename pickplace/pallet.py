@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import pybullet as p
 
-import config as cfg
+from pickplace import config as cfg
 
 # The pallet is outside the pick zone (y < 0.01) but still inside the camera view.
 # Boxes lie with their long side along x, so the fingers open along y.
