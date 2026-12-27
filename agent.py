@@ -33,7 +33,7 @@ class Agent:
         self.tries = [0] * len(slots)
         self.pushes = 0
         self.fails = Counter()
-        self.log = []          # (skill, slot index, result), for the Day 4 database
+        self.log = []          # (skill, slot, result, t_start, t_end)
 
     def _open_slots(self):
         for i, s in enumerate(self.slots):
@@ -65,8 +65,10 @@ class Agent:
                         return "push", None, plan
         return None
 
-    def _record(self, skill, i, error):
-        self.log.append((skill, i, error or "ok"))
+    def _record(self, skill, i, error, start=None):
+        now = self.arm.now()
+        self.log.append((skill, i, error or "ok",
+                         now if start is None else start, now))
         if error:
             self.fails[error] += 1
 
@@ -102,8 +104,9 @@ class Agent:
 
             elif state is State.PICK:
                 self.tries[i] += 1
+                start = self.arm.now()
                 yaw, error = skills.pick(self.arm, action)
-                self._record("pick", i, error)
+                self._record("pick", i, error, start)
                 if error:
                     self.arm.gripper(cfg.GRIPPER_OPEN)
                     state = State.PERCEIVE
@@ -113,8 +116,9 @@ class Agent:
             elif state is State.PLACE:
                 slot = self.slots[i]
                 skill = skills.stack if slot.layer else skills.place
+                start = self.arm.now()
                 error = skill(self.arm, action, yaw, slot)
-                self._record(skill.__name__, i, error)
+                self._record(skill.__name__, i, error, start)
                 if error:
                     self.arm.gripper(cfg.GRIPPER_OPEN)
                 pending = i
@@ -122,5 +126,7 @@ class Agent:
 
             elif state is State.PUSH:
                 self.pushes += 1
-                self._record("push_aside", -1, skills.push_aside(self.arm, action))
+                start = self.arm.now()
+                error = skills.push_aside(self.arm, action)
+                self._record("push_aside", -1, error, start)
                 state = State.PERCEIVE

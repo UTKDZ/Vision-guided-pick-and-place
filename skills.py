@@ -30,10 +30,10 @@ def pick(arm, g):
         return None, "pick unreachable"
     arm.gripper(cfg.GRIPPER_OPEN)
     arm.move_joints(q_above)
-    if not arm.move_line(above, g.pos, yaw):
+    if not arm.move_line(above, g.pos, yaw, label="descend"):
         return None, "pick unreachable"
-    arm.gripper(0.0)
-    if not arm.move_line(g.pos, at(g.pos, LIFT), yaw):
+    arm.gripper(0.0, label="grasp")
+    if not arm.move_line(g.pos, at(g.pos, LIFT), yaw, label="lift"):
         return None, "pick unreachable"
     if arm.opening() < 0.02:     # fingers closed on nothing
         return None, "grasp missed"
@@ -51,19 +51,20 @@ def place(arm, g, yaw, slot):
     for end in options:
         if arm.ik(above, end) is None or arm.ik(down, end) is None:
             continue
-        if not arm.move_line(start, above, yaw, duration=1.5, end_yaw=end):
+        if not arm.move_line(start, above, yaw, duration=1.5, end_yaw=end,
+                             label="carry"):
             continue
-        if not arm.move_line(above, down, end):
+        if not arm.move_line(above, down, end, label="place"):
             return "place unreachable"
-        arm.gripper(RELEASE_OPEN)
-        if not arm.move_line(down, above, end):
+        arm.gripper(RELEASE_OPEN, label="release")
+        if not arm.move_line(down, above, end, label="retract"):
             return "place unreachable"
         arm.gripper(cfg.GRIPPER_OPEN)
         return None
     # No way to the slot: put the box back where it came from, do not drop it
-    if arm.move_line(start, g.pos, yaw):
-        arm.gripper(cfg.GRIPPER_OPEN)
-        arm.move_line(g.pos, start, yaw)
+    if arm.move_line(start, g.pos, yaw, label="place"):
+        arm.gripper(cfg.GRIPPER_OPEN, label="release")
+        arm.move_line(g.pos, start, yaw, label="retract")
     return "place unreachable"
 
 
@@ -114,10 +115,10 @@ def push_aside(arm, plan):
     q = arm.ik(a_hi, yaw)
     if q is None or any(arm.ik(x, yaw) is None for x in (a_lo, b_lo, b_hi)):
         return "push unreachable"
-    arm.gripper(0.0)
+    arm.gripper(0.0, label="close")
     arm.move_joints(q)
-    ok = (arm.move_line(a_hi, a_lo, yaw) and
-          arm.move_line(a_lo, b_lo, yaw, duration=1.5) and
-          arm.move_line(b_lo, b_hi, yaw))
+    ok = (arm.move_line(a_hi, a_lo, yaw, label="descend") and
+          arm.move_line(a_lo, b_lo, yaw, duration=1.5, label="push") and
+          arm.move_line(b_lo, b_hi, yaw, label="retract"))
     arm.gripper(cfg.GRIPPER_OPEN)
     return None if ok else "push unreachable"

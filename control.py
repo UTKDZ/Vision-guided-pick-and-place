@@ -19,6 +19,8 @@ class Arm:
     def __init__(self, scene):
         self.scene = scene
         self.robot = scene.robot
+        self.steps = 0           # simulation steps taken by this arm (its clock)
+        self.recorder = None     # optional Recorder
         info = [p.getJointInfo(self.robot, j) for j in ARM]
         self.lower = np.array([i[8] for i in info])
         self.upper = np.array([i[9] for i in info])
@@ -69,19 +71,34 @@ class Arm:
     def _step(self, n=1):
         for _ in range(n):
             self.scene.step()
+            self.steps += 1
+            if self.recorder:
+                self.recorder.tick(self)
             if self.scene.gui:
                 time.sleep(1 / cfg.SIM_HZ)
 
-    def move_joints(self, q_goal, speed=1.5):
+    def now(self):
+        """Simulated seconds spent moving."""
+        return self.steps / cfg.SIM_HZ
+
+    def _mark(self, label):
+        """Notes where a phase truly starts. Only used to score segmentation."""
+        if self.recorder:
+            self.recorder.mark(label, self.now())
+
+    def move_joints(self, q_goal, speed=1.5, label="move"):
         """Smooth joint-space move; speed is the average rad/s of the busiest joint."""
         q0 = self.q()
         steps = max(int(np.abs(q_goal - q0).max() / speed * cfg.SIM_HZ), 60)
+        if np.abs(q_goal - q0).max() > 0.02:
+            self._mark(label)
         for k in range(1, steps + 1):
             self._command(q0 + smooth(k / steps) * (q_goal - q0))
             self._step()
         self._step(60)
 
-    def move_line(self, start, goal, yaw, duration=1.0, end_yaw=None):
+    def move_line(self, start, goal, yaw, duration=1.0, end_yaw=None,
+                  label="move"):
         """Straight-line gripper motion, optionally turning from yaw to end_yaw.
 
         Returns False, without moving, if any point is unreachable.
@@ -97,6 +114,8 @@ class Arm:
             return False
         sub = int(duration * cfg.SIM_HZ / n)
         prev = self.q()
+        if np.linalg.norm(goal - start) > 0.005:
+            self._mark(label)
         for q in path:
             for s in range(1, sub + 1):
                 self._command(prev + s / sub * (q - prev))
@@ -109,7 +128,9 @@ class Arm:
         """Distance between the fingers, read from the joint sensors."""
         return sum(p.getJointState(self.robot, j)[0] for j in FINGERS)
 
-    def gripper(self, opening, force=40):
+    def gripper(self, opening, force=40, label="open"):
+        if abs(2 * opening - self.opening()) > 0.005:    # fingers will move
+            self._mark(label)
         for j in FINGERS:
             p.setJointMotorControl2(self.robot, j, p.POSITION_CONTROL,
                                     opening, force=force)
