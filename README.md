@@ -5,30 +5,56 @@ picks them up and palletizes them. It is built from a camera-based perception
 step, a top-down grasp planner, an IK and trajectory controller, and a small
 skill agent on top.
  
-![Six boxes sorted on the pallet](Media/day3_grid.png)
+![Push-aside and palletizing demo](Media/demo.gif)
+ 
+*A crowded layout at twice real speed: the arm pushes a box aside, then finishes
+the pallet.*
  
 ## Results
  
-Palletizing six boxes (a run passes if every box ends within 10 mm and 5 degrees
-of its slot):
+### Evaluation over 200 randomized episodes
  
-| Goal | Complete runs | Mean / max position error | Mean / max yaw error |
-|---|---|---|---|
-| 2x3 grid | 20/20 | 1.17 / 2.69 mm | 0.81 / 3.72 deg |
-| Sort by colour | 20/20 | 1.17 / 2.69 mm | 0.81 / 3.72 deg |
-| Two layers of three | 20/20 | 1.12 / 2.87 mm | 1.13 / 4.05 deg |
-| Crowded layout (push-aside) | 5/5, 7 pushes | 1.26 / 2.44 mm | 1.10 / 3.16 deg |
+Episodes rotate through the three goals (2x3 grid, sort by colour, two layers of
+three), and every fifth one starts with a crowded layout. A run passes if every
+box ends within 10 mm and 5 degrees of its slot.
  
-Perception and picking on their own (10 random layouts, 60 boxes):
+| | Nominal | Stress |
+|---|---|---|
+| Successful episodes | 196/200 (98.0%) | 195/200 (97.5%) |
+| 95% confidence interval | 95.0 to 99.2% | 94.3 to 98.9% |
+| Boxes placed | 1192/1200 | 1196/1200 |
+| Cycle time per box (simulated) | 11.89 s | 11.92 s |
+| Push-aside actions | 62 | 65 |
  
-- Detection and colour: 60/60
-- Position error: 0.95 mm mean, 1.48 mm max
-- Yaw error: 0.20 deg mean, 1.25 deg max
-- Pick success: 60/60
+**Stress** adds 2 mm depth noise, random box mass (0.05 to 0.30 kg) and friction
+(0.4 to 1.0), and allows boxes 7.5 cm apart instead of 9 cm. The two intervals
+overlap, so these runs do not show a clear difference in success rate.
  
-**Conditions:** simulation only, noise-free depth, one known box size, three
-distinct colours. Random layouts keep box centres at least 9 cm apart. The
-crowded layout is designed by hand, with one pair too close to grasp.
+| Failed episodes | Nominal | Stress |
+|---|---|---|
+| Box left in the pick zone | 4 | 2 |
+| Placement yaw over 5 degrees | 0 | 3 |
+ 
+In the nominal run, 6 picks and 2 pushes were reported unreachable, counting
+steps the agent later recovered from. The stress run logged no failed steps.
+ 
+### Trajectory segmentation
+ 
+A rule-based segmenter splits recorded 30 Hz trajectories into phases using
+gripper width, joint velocities and end-effector motion, without seeing the true
+labels. On 20 seeds not used while building it, it found 1200/1200 boundaries
+within 0.25 s and labelled every segment correctly, with and without mild added
+noise. Its rules were written for this arm's motions, so this does not show it
+would work on human or real-robot recordings.
+ 
+### Perception and picking
+ 
+On 10 random layouts (60 boxes): 60/60 detected with the right colour and picked,
+0.95 mm mean position error and 0.20 degrees mean yaw error.
+ 
+**Conditions:** simulation only, one known box size and three distinct colours.
+Depth is noise-free except in the stress evaluation. The crowded layout is
+designed by hand, with one pair too close to grasp.
  
 ## How it works
  
@@ -43,8 +69,12 @@ crowded layout is designed by hand, with one pair too close to grasp.
    verify) with up to three attempts per slot and three pushes per run.
 6. **Pallet** (`pallet.py`): slot layouts for each goal, and a camera check of
    each placement.
+7. **Logging** (`db.py`): every episode's seed, goal, box poses, skill sequence,
+   outcome and time, stored in SQLite.
+8. **Recording and segmentation** (`recorder.py`, `segment.py`): 30 Hz
+   trajectories, split into labelled `.npz` segments with an index file.
  
-The Day 3 agent decides using only the camera and joint sensors. Simulator
+The agent decides using only the camera and joint sensors. Simulator
 ground truth is used to score results.
  
 | Detection | Pick |
@@ -65,27 +95,31 @@ Tools. conda-forge ships it prebuilt (versions not pinned):
  
 ## Run
  
-From the project folder. Reports and images are written to `outputs/`.
+From the project folder. Reports, images, the database and the segment dataset
+are written to `outputs/`.
+ 
+    python evaluate.py                        # 200 nominal episodes
+    python evaluate.py --stress               # 200 harder episodes
+    python run_day4.py --start 100 --seeds 20 # record, segment and score
+    python db.py                              # saved queries, latest run
+    python make_gif.py                        # rebuild Media/demo.gif
  
     python run_day3.py                        # 2x3 grid, 20 seeds
-    python run_day3.py --goal sort            # sort by colour
-    python run_day3.py --goal layers          # two layers of three
+    python run_day3.py --goal sort            # also: layers
     python run_day3.py --crowded --seeds 5    # push-aside
     python run_day3.py --gui --seeds 1        # watch one run
- 
     python run_day2.py                        # perception and picking
     python run_day1.py                        # camera and point cloud check
  
 `config.py` holds the scene, robot and camera settings, `scene.py` builds the
 world, and `camera.py` renders RGB-D and point clouds.
  
-## Roadmap
+## Limitations and next steps
  
-- [x] Simulation scene and RGB-D camera
-- [x] Detection, grasp planning and IK picking
-- [x] Skill agent and palletizing
-- [ ] Episode logging to SQLite and trajectory segmentation into skills
-- [ ] Evaluation over 200 randomized episodes and a demo GIF
+- Colour thresholds and a known box size stand in for a learned detector.
+- The arm returns to a home pose before each camera capture, which adds to the
+  cycle time.
+- Nothing has been tested on a real robot.
  
 ## License
  
