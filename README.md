@@ -1,81 +1,82 @@
 # Vision-guided pick-and-place in simulation
 
 A Franka Panda arm in PyBullet that finds boxes with an overhead RGB-D camera,
-picks them up and palletizes them. It is built from a camera-based perception
-step, a top-down grasp planner, an IK and trajectory controller, and a small
-skill agent on top.
+picks them up and palletizes them. It covers two scenarios: a **static cell**,
+where boxes wait on the table, and a **conveyor cell**, where the arm picks
+boxes off a moving belt and sorts them by colour.
 
-![Push-aside and palletizing demo](Media/demo.gif)
+| Static cell | Conveyor cell |
+|---|---|
+| ![Push-aside and palletizing](Media/demo.gif) | ![Sorting off a moving belt](Media/conveyor.gif) |
+| Twice real speed | Four times real speed |
 
-*A crowded layout at twice real speed: the arm pushes a box aside, then finishes
-the pallet.*
+## Results: conveyor cell
 
-## Results
+The belt moves at 1.6 cm/s and delivers up to 24 boxes of random colour and
+orientation. The goal is three colour columns, two rows and two layers
+(12 slots). A box counts as placed if the camera check finds it within 15 mm
+and 10 degrees of its slot.
 
-### Evaluation over 200 randomized episodes
+| Seeds 100 to 135 | Result |
+|---|---|
+| Boxes placed | 420/432 (97.2%) |
+| Runs filling all 12 slots | 28/36 |
+| Runs with one misaligned box | 6 |
+| Runs where the boxes ran out first | 2 |
 
-Episodes rotate through the three goals (2x3 grid, sort by colour, two layers of
+Fixes were developed on other seeds. Five of the six misaligned boxes were blue;
+in the four examined, the angle was off by 12 to 22 degrees. The cause is not
+yet known. This check is looser than the one used for the static cell, so the
+two sets of results are not directly comparable.
+
+## Results: static cell
+
+Episodes rotate through three goals (2x3 grid, sort by colour, two layers of
 three), and every fifth one starts with a crowded layout. A run passes if every
 box ends within 10 mm and 5 degrees of its slot.
 
 | | Nominal | Stress |
 |---|---|---|
-| Successful episodes | 196/200 (98.0%) | 195/200 (97.5%) |
-| 95% confidence interval | 95.0 to 99.2% | 94.3 to 98.9% |
-| Boxes placed | 1192/1200 | 1196/1200 |
-| Cycle time per box (simulated) | 11.89 s | 11.92 s |
-| Push-aside actions | 62 | 65 |
+| Successful episodes | 197/200 (98.5%) | 197/200 (98.5%) |
+| 95% confidence interval | 95.7 to 99.5% | 95.7 to 99.5% |
+| Boxes placed | 1196/1200 | 1196/1200 |
+| Cycle time per box (simulated) | 11.93 s | 11.93 s |
+| Push-aside actions | 59 | 65 |
 
 **Stress** adds 2 mm depth noise, random box mass (0.05 to 0.30 kg) and friction
-(0.4 to 1.0), and allows boxes 7.5 cm apart instead of 9 cm. The two intervals
-overlap, so these runs do not show a clear difference in success rate.
+(0.4 to 1.0), and allows boxes 7.5 cm apart instead of 9 cm.
 
 | Failed episodes | Nominal | Stress |
 |---|---|---|
-| Box left in the pick zone | 4 | 2 |
-| Placement yaw over 5 degrees | 0 | 3 |
-
-In the nominal run, 6 picks and 2 pushes were reported unreachable, counting
-steps the agent later recovered from. The stress run logged no failed steps.
+| Box left in the pick zone | 3 | 2 |
+| Placement yaw over 5 degrees | 0 | 1 |
 
 ### Trajectory segmentation
 
 A rule-based segmenter splits recorded 30 Hz trajectories into phases using
 gripper width, joint velocities and end-effector motion, without seeing the true
 labels. On 20 seeds not used while building it, it found 1200/1200 boundaries
-within 0.25 s and labelled every segment correctly, with and without mild added
-noise. Its rules were written for this arm's motions, so this does not show it
-would work on human or real-robot recordings.
-
-### Perception and picking
-
-On 10 random layouts (60 boxes): 60/60 detected with the right colour and picked,
-0.95 mm mean position error and 0.20 degrees mean yaw error.
-
-**Conditions:** simulation only, one known box size and three distinct colours.
-Depth is noise-free except in the stress evaluation. The crowded layout is
-designed by hand, with one pair too close to grasp.
+within 0.25 s and labelled every segment correctly. Its rules were written for
+this arm's motions, so this does not show it would work on other recordings.
 
 ## How it works
 
-1. **Perception** (`perception.py`): HSV colour segmentation, restricted to the
-   pick zone using the point cloud. PCA of each box's top face gives its yaw.
-2. **Grasp planning** (`grasp.py`): a top-down grasp across the short side,
-   rejected if the point cloud shows something where a finger would go.
-3. **Control** (`control.py`): inverse kinematics with position and orientation
-   checks, and quintic-profile joint and straight-line motions.
-4. **Skills** (`skills.py`): `pick`, `place`, `stack` and `push_aside`.
-5. **Agent** (`agent.py`): a state machine (perceive, select, pick, place,
-   verify) with up to three attempts per slot and three pushes per run.
-6. **Pallet** (`pallet.py`): slot layouts for each goal, and a camera check of
-   each placement.
-7. **Logging** (`db.py`): every episode's seed, goal, box poses, skill sequence,
-   outcome and time, stored in SQLite.
-8. **Recording and segmentation** (`recorder.py`, `segment.py`): 30 Hz
-   trajectories, split into labelled `.npz` segments with an index file.
+1. **Perception:** HSV colour segmentation on the camera image and point cloud.
+   PCA of each box's top face gives its yaw.
+2. **Grasp planning:** a top-down grasp across the short side, rejected if
+   something is where a finger would go.
+3. **Control:** inverse kinematics with position and orientation checks, and
+   smooth joint and straight-line motions.
+4. **Skills:** `pick`, `place`, `stack` and `push_aside`.
+5. **Static agent:** a state machine that perceives, selects, picks, places and
+   verifies, with retries.
+6. **Conveyor sorter:** registers boxes upstream, predicts where each will be
+   from the known belt speed, and follows it down while grasping. Boxes with no
+   free slot pass by.
+7. **Logging and segmentation:** static episodes stored in SQLite, and
+   trajectories split into labelled `.npz` segments.
 
-The agent decides using only the camera and joint sensors. Simulator
-ground truth is used to score results.
+Both agents decide using only the camera and joint sensors.
 
 | Detection | Pick |
 |---|---|
@@ -92,20 +93,24 @@ pickplace/             reusable code
   grasp.py             grasp planning
   control.py           IK and trajectories
   skills.py            pick, place, stack, push-aside
-  agent.py             state machine
+  agent.py             static-cell state machine
+  conveyor.py          moving belt and moving-box pick
+  stream.py            box tracking and conveyor sorting
   pallet.py            goals and placement checks
   scoring.py           crowded layout and ground-truth scoring
   recorder.py          trajectory recording
   segment.py           trajectory segmentation
   db.py                SQLite logging
 scripts/
-  check_camera.py      camera and point cloud check
-  pick_test.py         perception and picking
-  palletize.py         palletizing runs
-  record_segment.py    record, segment and score
+  run_conveyor.py      conveyor sorting
+  make_conveyor_gif.py conveyor GIF
+  palletize.py         static palletizing
   evaluate.py          200-episode evaluation
-  make_gif.py          demo GIF
-Media/                 images and GIF used in this README
+  record_segment.py    record, segment and score
+  make_gif.py          static-cell GIF
+  pick_test.py         perception and picking
+  check_camera.py      camera and point cloud check
+Media/                 images and GIFs
 ```
 
 ## Setup
@@ -122,28 +127,27 @@ Tools. conda-forge ships it prebuilt (versions not pinned):
 
 ## Run
 
-Run from the project folder. Reports, images, the database and the segment
-dataset are written to `outputs/`.
+Run from the project folder.
 
-    python -m scripts.evaluate               # 200 nominal episodes
-    python -m scripts.evaluate --stress      # 200 harder episodes
-    python -m scripts.record_segment --start 100 --seeds 20   # record and score
-    python -m pickplace.db                   # saved queries, latest run
-    python -m scripts.make_gif               # rebuild Media/demo.gif
+    python -m scripts.run_conveyor --gui                 # watch the conveyor
+    python -m scripts.run_conveyor --boxes 24 --seed 3   # one headless run
+    python -m scripts.make_conveyor_gif                  # rebuild conveyor.gif
 
-    python -m scripts.palletize              # 2x3 grid, 20 seeds
-    python -m scripts.palletize --goal sort  # also: layers
-    python -m scripts.palletize --crowded --seeds 5           # push-aside
-    python -m scripts.palletize --gui --seeds 1               # watch one run
-    python -m scripts.pick_test              # perception and picking
-    python -m scripts.check_camera           # camera and point cloud check
+    python -m scripts.palletize                          # 2x3 grid, 20 seeds
+    python -m scripts.palletize --goal sort              # also: layers
+    python -m scripts.palletize --crowded --seeds 5      # push-aside
+    python -m scripts.evaluate                           # 200 nominal episodes
+    python -m scripts.evaluate --stress                  # 200 harder episodes
+    python -m scripts.record_segment --start 100 --seeds 20
+    python -m pickplace.db                               # saved queries
+    python -m scripts.make_gif                           # rebuild demo.gif
 
 ## Limitations and next steps
 
-- Colour thresholds and a known box size stand in for a learned detector.
-- The arm returns to a home pose before each camera capture, which adds to the
-  cycle time.
-- Nothing has been tested on a real robot.
+- Occasional angle errors in conveyor placements, mostly on blue boxes.
+- The conveyor is idealised: known, constant speed and a frictionless belt.
+- Colour thresholds and one known box size stand in for a learned detector.
+- Simulation only; nothing has been tested on a real robot.
 
 ## License
 
