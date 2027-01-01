@@ -33,9 +33,9 @@ def workspace_mask(cloud):
             (z > 0.01) & (z < 0.10))
 
 
-def detect(rgb, cloud):
+def detect(rgb, cloud, roi=None):
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-    roi = workspace_mask(cloud)
+    roi = workspace_mask(cloud) if roi is None else roi
     found = []
     for color, ranges in HSV_RANGES.items():
         m = np.zeros(roi.shape, np.uint8)
