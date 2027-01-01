@@ -6,7 +6,7 @@ from pickplace import pallet
 
 HOVER = 0.15
 LIFT = 0.25
-RELEASE_OPEN = 0.028     # per finger: lets go without hitting the next slot
+RELEASE_OPEN = 0.024     # per finger: lets go without hitting the next slot
 PUSH_Z = 0.02
 PUSH_BACK = 0.06         # start this far behind the box centre
 PUSH_PAST = 0.03         # stop this far beyond the original centre

@@ -16,7 +16,7 @@ BELT_END_Y = 0.05           # boxes reaching this line are removed
 DETECT_Y = (0.35, 0.62)     # upstream of the pick zone, still in the camera view
 PICK_START_Y = 0.275         # default point where the gripper starts descending
 T_DESCEND, T_CLOSE, T_LIFT = 1.25, 0.5, 0.75
-WAYPOINT_STEPS = 17         # number of steps between each waypoint in pick_moving()
+WAYPOINT_STEPS = 20         # number of steps between each waypoint in pick_moving()
 
 
 class ConveyorScene(Scene):

@@ -10,7 +10,7 @@ from pickplace import config as cfg
 # The pallet is outside the pick zone (y < 0.01) but still inside the camera view.
 # Boxes lie with their long side along x, so the fingers open along y.
 ROW_X = (0.46, 0.55)
-COL_Y = (-0.17, -0.10, -0.03)
+COL_Y = (-0.17, -0.10, -0.02)
 SLOT_YAW = 0.0
 BOX_HEIGHT = 2 * cfg.BOX_HALF[2]
 GOALS = ("grid", "sort", "layers")
