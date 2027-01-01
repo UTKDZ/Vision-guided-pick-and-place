@@ -98,6 +98,12 @@ class StreamSorter:
                     and (t.xy == s.xy).all()
                     for j, t in enumerate(self.slots)):
                 continue       # nothing to stack on
+            # The hand would clip this stack while filling a neighbouring bottom slot
+            if s.layer and any(
+                    t.layer == 0 and t.xy[0] == s.xy[0]
+                    and 0 < abs(t.xy[1] - s.xy[1]) < 0.1 and self._usable(j)
+                    for j, t in enumerate(self.slots)):
+                continue
             return i
         return None
 

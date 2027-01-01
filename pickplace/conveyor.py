@@ -58,7 +58,8 @@ class ConveyorScene(Scene):
             for box in list(self.boxes):
                 pos, _ = p.getBasePositionAndOrientation(box["id"])
                 resting = pos[2] < cfg.BOX_HALF[2] + 0.005
-                if not resting or pos[1] <= 0.0:     # lifted, or on the pallet
+                touched = p.getContactPoints(box["id"], self.robot)
+                if touched or not resting or pos[1] <= 0.0:
                     continue
                 if pos[1] <= BELT_END_Y:
                     p.removeBody(box["id"])
