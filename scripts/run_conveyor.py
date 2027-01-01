@@ -1,53 +1,39 @@
-"""One box per seed off the moving belt, onto the first pallet slot.
+"""Sorts a stream of boxes off the belt into colour columns, two layers high.
 
-    python -m scripts.run_conveyor --seeds 20
-    python -m scripts.run_conveyor --gui --seeds 1
+    python -m scripts.run_conveyor --gui
+    python -m scripts.run_conveyor --boxes 20 --speed 0.015 --seed 3
 """
 import argparse
 
+from pickplace import conveyor
 from pickplace import pallet
-from pickplace import skills
 from pickplace.camera import Camera
 from pickplace.control import Arm
-from pickplace.conveyor import ConveyorScene, detect_upstream, pick_moving
-
-
-def run(seed, gui):
-    scene = ConveyorScene(gui=gui, seed=seed)
-    try:
-        arm, cam = Arm(scene), Camera()
-        if gui:
-            pallet.draw_marker()
-        slot = pallet.make_slots("grid")[0]
-
-        arm.home()
-        rgb, depth, _ = cam.capture()
-        t_seen = arm.now()
-        cloud = cam.point_cloud(depth)
-        dets = detect_upstream(rgb, cloud)
-        if len(dets) != 1:
-            return f"saw {len(dets)} boxes"
-
-        g, yaw, error = pick_moving(arm, dets[0], cloud, t_seen)
-        if error:
-            return error
-        error = skills.place(arm, g, yaw, slot)
-        if error:
-            return error
-
-        arm.home()
-        rgb, depth, _ = cam.capture()
-        return pallet.verify(rgb, cam.point_cloud(depth), slot)
-    finally:
-        scene.close()
-
+from pickplace.stream import StreamSorter
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--boxes", type=int, default=15)
+    ap.add_argument("--speed", type=float, default=conveyor.BELT_SPEED,
+                    help="belt speed, m/s")
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--gui", action="store_true")
     args = ap.parse_args()
-    results = [run(s, args.gui) for s in range(args.seeds)]
-    for s, r in enumerate(results):
-        print(f"seed {s}: {r}")
-    print(f"{results.count('ok')}/{len(results)} ok")
+    if args.speed <= 0:
+        ap.error("--speed must be positive")
+
+    conveyor.BELT_SPEED = args.speed    # used by the belt and the pick
+    scene = conveyor.ConveyorScene(gui=args.gui, seed=args.seed, total=args.boxes)
+    try:
+        arm, cam = Arm(scene), Camera()
+        if args.gui:
+            pallet.draw_marker()
+        sorter = StreamSorter(arm, cam, pallet.make_slots("sort_layers"),
+                              speed=args.speed)
+        counts = sorter.run()
+        for name, n in counts.items():
+            print(f"{name}: {n}")
+        print(f"boxes generated: {scene.spawned}")
+        print(f"placed per minute: {60 * counts['placed'] / arm.now():.1f}")
+    finally:
+        scene.close()

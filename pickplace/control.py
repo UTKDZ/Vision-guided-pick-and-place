@@ -17,6 +17,7 @@ def smooth(t):
 
 class Arm:
     def __init__(self, scene):
+        self.on_tick = None      # optional callback, run after every step
         self.scene = scene
         self.robot = scene.robot
         self.steps = 0           # simulation steps taken by this arm (its clock)
@@ -76,6 +77,8 @@ class Arm:
                 self.recorder.tick(self)
             if self.scene.gui:
                 time.sleep(1 / cfg.SIM_HZ)
+            if self.on_tick:
+                self.on_tick()
 
     def now(self):
         """Simulated seconds spent moving."""

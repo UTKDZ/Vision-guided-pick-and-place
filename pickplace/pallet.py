@@ -41,6 +41,10 @@ def make_slots(goal):
     if goal == "layers":    # two layers of three
         return [Slot(np.array([0.50, y]), layer=k)
                 for k in (0, 1) for y in COL_Y]
+    if goal == "sort_layers":    # color columns, two layers of three
+        return [Slot(np.array([x, y]), layer=k, color=c)
+                for k in (0, 1) 
+                for c, y in zip(cfg.BOX_COLORS, COL_Y) for x in ROW_X]
     raise ValueError(f"unknown goal: {goal}")
 
 
